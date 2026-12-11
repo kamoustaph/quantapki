@@ -15,3 +15,14 @@ module "network" {
   ssh_source_ip       = var.ssh_source_ip
   tags                = var.tags
 }
+
+module "vm" {
+  source = "./modules/vm"
+
+  name_prefix         = var.project
+  location            = var.location
+  resource_group_name = module.resource_group.name
+  subnet_id           = module.network.subnet_id
+  ssh_public_key      = var.ssh_public_key
+  tags                = var.tags
+}
