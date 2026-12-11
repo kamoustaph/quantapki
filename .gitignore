@@ -15,3 +15,4 @@ frontend/.angular/
 *.tfstate.*
 .terraform/
 terraform.tfvars
+tfplan  
