@@ -19,3 +19,8 @@ variable "tags" {
     env        = "dev"
   }
 }
+
+variable "ssh_source_ip" {
+  description = "IP autorisee en SSH, ex: 1.2.3.4/32"
+  type        = string
+}
