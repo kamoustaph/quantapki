@@ -1,0 +1,42 @@
+@if (error(); as message) {
+  <p class="alert error">{{ message }}</p>
+}
+
+<section class="grid two">
+  <article class="card">
+    <h2>1. Signer un document</h2>
+    <p>Le document est signé deux fois au format <strong>CMS / PKCS#7 détaché (.p7s)</strong> : avec ECDSA P-256 et avec ML-DSA-65.</p>
+    <input type="file" (change)="pick($event, 'sign')" />
+    <button type="button" (click)="signBoth()" [disabled]="busy()">Signer (classique + post-quantique)</button>
+
+    @if (signResults().length) {
+      <table class="compare">
+        <thead><tr><th></th>@for (r of signResults(); track r.caId) { <th>{{ r.algorithm }}</th> }</tr></thead>
+        <tbody>
+          <tr><td>Taille de la signature</td>@for (r of signResults(); track r.caId) { <td>{{ r.signatureBytes | number }} o</td> }</tr>
+          <tr><td>Fichier .p7s (avec certificats)</td>@for (r of signResults(); track r.caId) { <td>{{ r.p7sBytes | number }} o</td> }</tr>
+          <tr><td>Temps de signature</td>@for (r of signResults(); track r.caId) { <td>{{ r.durationMs }} ms</td> }</tr>
+          <tr><td></td>@for (r of signResults(); track r.caId) { <td><button type="button" (click)="downloadP7s(r)">Télécharger .p7s</button></td> }</tr>
+        </tbody>
+      </table>
+      <p><small>SHA-256 du document : <code>{{ signResults()[0].documentSha256 }}</code></small></p>
+    }
+  </article>
+
+  <article class="card">
+    <h2>2. Vérifier une signature</h2>
+    <p>Vérification publique : intégrité, chaîne de confiance, révocation et validité du certificat signataire.</p>
+    <label>Document <input type="file" (change)="pick($event, 'verify')" /></label>
+    <label>Signature (.p7s) <input type="file" accept=".p7s" (change)="pick($event, 'signature')" /></label>
+    <button type="button" (click)="verify()">Vérifier</button>
+
+    @if (verifyResult(); as v) {
+      <div class="alert" [class.success]="v.valid" [class.error]="!v.valid">
+        <strong>{{ v.valid ? '✅ Signature valide' : '❌ Signature NON valide' }}</strong>
+        @if (v.signer) { <p><small>{{ v.signer }} — {{ v.algorithm }}</small></p> }
+        <ul>@for (d of v.details; track $index) { <li>{{ d }}</li> }</ul>
+      </div>
+    }
+    <p><small>Astuce : modifie un seul caractère du document et vérifie à nouveau.</small></p>
+  </article>
+</section>

@@ -1,0 +1,31 @@
+# Lancer toute l'application en local : docker compose up --build
+# puis ouvrir http://localhost:8080
+services:
+  backend:
+    build:
+      context: ./backend
+    environment:
+      APP_SECURITY_ENABLED: "false"
+      PKI_PUBLIC_URL: "http://localhost:8080"     # URL écrite dans les certificats (CRL / OCSP)
+      PKI_KEYSTORE_PASSWORD: "dev-only-change-me" # en production : depuis Azure Key Vault
+    volumes:
+      - pki-data:/data # clés des AC + base : survivent aux redémarrages
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 768m
+
+  frontend:
+    build:
+      context: ./frontend
+    environment:
+      AUTH_ENABLED: "false"
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  pki-data:

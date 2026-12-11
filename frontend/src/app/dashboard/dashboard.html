@@ -1,0 +1,66 @@
+@if (error(); as message) {
+  <p class="alert error">{{ message }}</p>
+}
+
+<section class="hero">
+  <h1>PKI cloud prête pour l'ère post-quantique</h1>
+  <p>
+    Un ordinateur quantique suffisamment puissant casserait RSA et ECDSA (algorithme de Shor). Les données
+    chiffrées aujourd'hui peuvent être stockées et déchiffrées demain : c'est le risque
+    <em>« harvest now, decrypt later »</em>. QuantaPKI fait cohabiter une AC classique et une AC
+    <strong>ML-DSA (FIPS 204)</strong> pour préparer la migration.
+  </p>
+</section>
+
+@if (stats(); as s) {
+  <section class="grid kpis">
+    <article class="kpi"><span class="value">{{ s.total }}</span><span class="label">certificats émis</span></article>
+    <article class="kpi"><span class="value ok">{{ s.valid }}</span><span class="label">valides</span></article>
+    <article class="kpi"><span class="value danger">{{ s.revoked }}</span><span class="label">révoqués</span></article>
+    <article class="kpi">
+      <span class="value warn">{{ s.expiringSoon }}</span>
+      <span class="label">expirent sous {{ s.expiryWarningDays }} j</span>
+    </article>
+    <article class="kpi">
+      <span class="value pqc">{{ pqcPercent() }} %</span><span class="label">post-quantiques</span>
+    </article>
+  </section>
+}
+
+<section class="grid two">
+  @for (ca of cas(); track ca.id) {
+    <article class="card ca" [class.pqc]="ca.family === 'PQC'">
+      <header>
+        <h2>{{ ca.name }}</h2>
+        <span class="badge" [class.pqc]="ca.family === 'PQC'">{{ ca.family === 'PQC' ? 'Post-quantique' : 'Classique' }}</span>
+      </header>
+      <dl>
+        <dt>Racine (hors ligne)</dt><dd>{{ ca.rootSubject }}<br /><small>{{ ca.rootAlgorithm }}</small></dd>
+        <dt>AC émettrice</dt><dd>{{ ca.issuingSubject }}<br /><small>{{ ca.algorithm }}</small></dd>
+        <dt>Clé publique</dt><dd>{{ ca.publicKeyBytes }} octets</dd>
+        <dt>Valide jusqu'au</dt><dd>{{ ca.notAfter | date: 'dd/MM/yyyy' }}</dd>
+        <dt>Publication</dt>
+        <dd>
+          <a [href]="'/pki/' + ca.id + '/crl'">CRL</a> ·
+          <a [href]="'/pki/' + ca.id + '/ca.crt'">ca.crt</a> ·
+          <code>POST /pki/{{ ca.id }}/ocsp</code>
+        </dd>
+      </dl>
+      <button type="button" (click)="downloadChain(ca)">Télécharger la chaîne (PEM)</button>
+    </article>
+  }
+</section>
+
+@if (algorithms().length) {
+  <section class="card">
+    <h2>Répartition par algorithme</h2>
+    @for (a of algorithms(); track a.name) {
+      <div class="bar-row">
+        <span>{{ a.name }}</span>
+        <div class="bar"><div class="fill" [class.pqc]="a.pqc" [style.width.%]="a.width"></div></div>
+        <span class="num">{{ a.count }}</span>
+      </div>
+    }
+    <p><a routerLink="/certificates">Gérer les certificats →</a></p>
+  </section>
+}

@@ -1,0 +1,85 @@
+@if (error(); as message) {
+  <p class="alert error">{{ message }}</p>
+}
+
+<section class="card">
+  <header class="row">
+    <h2>Classique vs post-quantique : le vrai coût</h2>
+    <button type="button" (click)="runBenchmark()" [disabled]="running()">
+      {{ running() ? 'Mesure en cours…' : 'Lancer le benchmark' }}
+    </button>
+  </header>
+  <p>Mesuré en direct dans le conteneur (Bouncy Castle, JVM). Les algorithmes post-quantiques sont rapides,
+     mais leurs clés et signatures sont <strong>beaucoup plus grosses</strong> : c'est le vrai défi de la migration
+     (taille des certificats, handshakes TLS, cartes à puce…).</p>
+
+  @if (signatures().length) {
+    <h3>Signatures</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Algorithme</th><th>Clé publique</th><th>Signature</th><th>Génération clé</th><th>Signer</th><th>Vérifier</th></tr></thead>
+        <tbody>
+          @for (s of signatures(); track s.algorithm) {
+            <tr>
+              <td><span class="badge" [class.pqc]="s.family === 'PQC'">{{ s.algorithm }}</span></td>
+              <td class="num">{{ s.publicKeyBytes | number }} o</td>
+              <td>
+                <div class="bar"><div class="fill" [class.pqc]="s.family === 'PQC'" [style.width.%]="(s.signatureBytes / maxSig()) * 100"></div></div>
+                <small>{{ s.signatureBytes | number }} o</small>
+              </td>
+              <td class="num">{{ s.keyGenMs | number: '1.0-2' }} ms</td>
+              <td class="num">{{ s.signMs | number: '1.0-3' }} ms</td>
+              <td class="num">{{ s.verifyMs | number: '1.0-3' }} ms</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Échange de clés (KEM)</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Algorithme</th><th>Clé publique</th><th>Chiffré envoyé</th><th>Secret</th><th>Encapsuler</th><th>Décapsuler</th></tr></thead>
+        <tbody>
+          @for (k of kems(); track k.algorithm) {
+            <tr>
+              <td><span class="badge" [class.pqc]="k.family === 'PQC'">{{ k.algorithm }}</span></td>
+              <td>
+                <div class="bar"><div class="fill" [class.pqc]="k.family === 'PQC'" [style.width.%]="(k.publicKeyBytes / maxKemPk()) * 100"></div></div>
+                <small>{{ k.publicKeyBytes | number }} o</small>
+              </td>
+              <td class="num">{{ k.ciphertextBytes | number }} o</td>
+              <td class="num">{{ k.sharedSecretBytes }} o</td>
+              <td class="num">{{ k.encapsMs | number: '1.0-3' }} ms</td>
+              <td class="num">{{ k.decapsMs | number: '1.0-3' }} ms</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>
+
+<section class="card">
+  <h2>Chiffrement hybride X25519 + ML-KEM-768</h2>
+  <p>Le principe de <code>X25519MLKEM768</code>, déjà utilisé par TLS 1.3 dans les navigateurs : la clé de session dépend
+     d'un secret classique <em>et</em> d'un secret post-quantique. Un attaquant doit casser les deux.</p>
+  <form (ngSubmit)="runHybrid()" class="row">
+    <input name="msg" [(ngModel)]="message" maxlength="2000" class="grow" />
+    <button type="submit">Chiffrer puis déchiffrer</button>
+  </form>
+
+  @if (hybrid(); as h) {
+    <ul class="steps">@for (s of h.steps; track $index) { <li>{{ s }}</li> }</ul>
+    <dl class="mono">
+      <dt>Secret X25519</dt><dd>{{ h.x25519SharedSecret }}</dd>
+      <dt>Secret ML-KEM-768</dt><dd>{{ h.mlKemSharedSecret }}</dd>
+      <dt>Clé AES-256 dérivée</dt><dd>{{ h.derivedAesKey }}</dd>
+      <dt>Message chiffré</dt><dd>{{ h.ciphertextBase64 }}</dd>
+      <dt>Message déchiffré</dt><dd>{{ h.recovered }}</dd>
+    </dl>
+    <p class="alert" [class.success]="h.success" [class.error]="!h.success">
+      {{ h.success ? '✅ Aller-retour réussi' : '❌ Échec du déchiffrement' }}
+    </p>
+  }
+</section>

@@ -1,0 +1,35 @@
+<header class="topbar">
+  <a routerLink="/" class="brand">⚛️🔐 QuantaPKI</a>
+  <nav>
+    <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Tableau de bord</a>
+    <a routerLink="/certificates" routerLinkActive="active">Certificats</a>
+    <a routerLink="/signature" routerLinkActive="active">Signature</a>
+    <a routerLink="/lab" routerLinkActive="active">Labo PQC</a>
+    <a routerLink="/profile" routerLinkActive="active">Profil</a>
+  </nav>
+  <div class="user">
+    @if (auth.enabled) {
+      @if (auth.account(); as account) {
+        <span>{{ account.name ?? account.username }}</span>
+        <button type="button" (click)="auth.logout()">Se déconnecter</button>
+      } @else {
+        <button type="button" (click)="auth.login()">Se connecter avec Entra ID</button>
+      }
+    } @else {
+      <span class="badge muted">OIDC désactivé</span>
+    }
+  </div>
+</header>
+
+<main>
+  <router-outlet />
+</main>
+
+<footer>
+  @if (info(); as i) {
+    {{ i.application }} v{{ i.version }} · Java {{ i.javaVersion }} · conteneur {{ i.hostname }} · sécurité
+    {{ i.securityEnabled ? 'activée 🔒' : 'désactivée' }}
+  } @else {
+    API injoignable
+  }
+</footer>

@@ -1,0 +1,122 @@
+@if (error(); as message) {
+  <p class="alert error">{{ message }}</p>
+}
+
+<section class="card">
+  <h2>Émettre un certificat</h2>
+  <form (ngSubmit)="issue()" class="form-grid">
+    <label>Nom commun (CN)
+      <input name="cn" [(ngModel)]="commonName" required maxlength="64" placeholder="api.mondomaine.fr" />
+    </label>
+    <label>Noms DNS (SAN, séparés par des virgules)
+      <input name="dns" [(ngModel)]="dnsNames" placeholder="api.mondomaine.fr, www.mondomaine.fr" />
+    </label>
+    <label>Profil
+      <select name="profile" [(ngModel)]="profile">
+        @for (p of catalog()?.profiles; track p.code) {
+          <option [value]="p.code">{{ p.label }}</option>
+        }
+      </select>
+    </label>
+    <label>Durée (jours)
+      <input name="days" type="number" min="1" max="825" [(ngModel)]="validityDays" />
+    </label>
+
+    <fieldset class="full">
+      <legend>Clé privée</legend>
+      <label class="inline"><input type="radio" name="mode" value="generate" [(ngModel)]="mode" /> Générée par la PKI</label>
+      <label class="inline"><input type="radio" name="mode" value="csr" [(ngModel)]="mode" /> J'apporte ma CSR (recommandé)</label>
+    </fieldset>
+
+    @if (mode === 'generate') {
+      <label class="full">Algorithme
+        <select name="alg" [(ngModel)]="keyAlgorithm">
+          <optgroup label="Post-quantique (AC ML-DSA)">
+            @for (a of catalog()?.algorithms; track a.code) {
+              @if (a.family === 'PQC') { <option [value]="a.code">{{ a.label }}</option> }
+            }
+          </optgroup>
+          <optgroup label="Classique (AC ECDSA)">
+            @for (a of catalog()?.algorithms; track a.code) {
+              @if (a.family === 'CLASSIC') { <option [value]="a.code">{{ a.label }}</option> }
+            }
+          </optgroup>
+        </select>
+      </label>
+    } @else {
+      <label class="full">CSR PKCS#10 (PEM)
+        <textarea name="csr" rows="6" [(ngModel)]="csrPem"
+          placeholder="openssl req -new -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -keyout cle.pem -subj /CN=test -out demande.csr"></textarea>
+      </label>
+    }
+    <button type="submit" class="full">Émettre</button>
+  </form>
+
+  @if (issued(); as r) {
+    <div class="alert success">
+      <strong>Certificat émis</strong> : n° de série <code>{{ r.certificate.serialNumber }}</code>,
+      signé par l'AC <strong>{{ r.certificate.caId }}</strong>.
+      <div class="actions">
+        <button type="button" (click)="downloadIssued('cert')">Certificat</button>
+        <button type="button" (click)="downloadIssued('chain')">Chaîne</button>
+        @if (r.privateKeyPem) {
+          <button type="button" class="danger" (click)="downloadIssued('key')">Clé privée</button>
+        }
+      </div>
+      @if (r.privateKeyPem) {
+        <p><small>⚠️ La clé privée n'est affichée qu'une seule fois et n'est pas conservée par le serveur.</small></p>
+      }
+    </div>
+  }
+</section>
+
+<section class="card">
+  <header class="row">
+    <h2>Registre des certificats</h2>
+    <input class="search" placeholder="Filtrer (CN, algorithme)…" [value]="filter()" (input)="filter.set($any($event.target).value)" />
+    <label>Motif de révocation
+      <select [(ngModel)]="revokeReason" name="reason">
+        @for (r of catalog()?.revocationReasons; track r) { <option [value]="r">{{ r }}</option> }
+      </select>
+    </label>
+  </header>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>CN</th><th>Algorithme</th><th>Profil</th><th>AC</th><th>Expire</th><th>Statut</th><th></th></tr>
+      </thead>
+      <tbody>
+        @for (c of filtered(); track c.id) {
+          <tr>
+            <td><strong>{{ c.commonName }}</strong><br /><small><code>{{ c.serialNumber }}</code></small></td>
+            <td><span class="badge" [class.pqc]="c.caId === 'pqc'">{{ c.keyAlgorithm }}</span></td>
+            <td>{{ c.profile }}</td>
+            <td>{{ c.caId }}</td>
+            <td [class.warn]="c.daysLeft <= 30">{{ c.notAfter | date: 'dd/MM/yyyy' }}<br /><small>{{ c.daysLeft }} j</small></td>
+            <td>
+              @if (c.status === 'REVOKED') {
+                <span class="badge revoked">Révoqué</span><br /><small>{{ c.revocationReason }}</small>
+              } @else if (c.expired) {
+                <span class="badge revoked">Expiré</span>
+              } @else {
+                <span class="badge ok">Valide</span>
+              }
+            </td>
+            <td class="actions">
+              <button type="button" (click)="downloadPem(c)">PEM</button>
+              <button type="button" (click)="checkOcsp(c)">OCSP</button>
+              @if (c.status === 'VALID') {
+                <button type="button" class="danger" (click)="revoke(c)">Révoquer</button>
+              }
+            </td>
+          </tr>
+          @if (ocspResult()?.id === c.id) {
+            <tr><td colspan="7"><pre class="ocsp">{{ ocspResult()?.text }}</pre></td></tr>
+          }
+        } @empty {
+          <tr><td colspan="7" class="empty">Aucun certificat</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>

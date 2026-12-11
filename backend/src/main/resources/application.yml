@@ -1,0 +1,45 @@
+server:
+  port: 8080
+  shutdown: graceful
+  forward-headers-strategy: framework # derrière le reverse proxy (nginx / Caddy)
+
+spring:
+  application:
+    name: qpki-api
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: update
+  datasource:
+    # Base H2 sur disque, dans le même dossier persistant que le magasin de clés.
+    # Remplaçable par SPRING_DATASOURCE_URL / _USERNAME / _PASSWORD (ex : Azure Database for PostgreSQL)
+    url: jdbc:h2:file:${app.pki.data-dir}/qpki-db;AUTO_SERVER=FALSE
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 11MB
+  # Sécurité OIDC (étape faite ensemble) : quand APP_SECURITY_ENABLED=true, on fournit aussi
+  #   SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI=https://login.microsoftonline.com/<TENANT_ID>/v2.0
+  #   SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_AUDIENCES=<CLIENT_ID_DE_L_API>
+
+app:
+  version: ${APP_VERSION:dev}
+  security:
+    enabled: ${APP_SECURITY_ENABLED:false}
+  pki:
+    data-dir: ${PKI_DATA_DIR:./data}
+    # En production ce mot de passe viendra d'Azure Key Vault (étape faite ensemble)
+    keystore-password: ${PKI_KEYSTORE_PASSWORD:dev-only-change-me}
+    public-url: ${PKI_PUBLIC_URL:http://localhost:8080}
+    organization: ${PKI_ORGANIZATION:QuantaPKI Demo}
+    expiry-warning-days: 30
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true

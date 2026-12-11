@@ -1,0 +1,8 @@
+.topbar { display: flex; align-items: center; gap: 2rem; padding: .8rem 1.5rem; background: #0b1020; color: #fff;
+  border-bottom: 2px solid #7c3aed; flex-wrap: wrap;
+  nav a { color: #a5b4fc; text-decoration: none; margin-right: 1.1rem; }
+  nav a.active { color: #fff; font-weight: 600; }
+  .brand { color: #fff; font-weight: 800; font-size: 1.15rem; text-decoration: none; } }
+.user { margin-left: auto; display: flex; gap: .75rem; align-items: center; }
+main { max-width: 1200px; margin: 1.5rem auto; padding: 0 1rem; }
+footer { text-align: center; color: #64748b; font-size: .8rem; padding: 2rem 0; }

@@ -1,0 +1,6 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:qpki-${random.uuid};DB_CLOSE_DELAY=-1
+app:
+  pki:
+    data-dir: ${java.io.tmpdir}/qpki-test-${random.uuid}
