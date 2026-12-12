@@ -14,7 +14,7 @@ variable "tags" {
   description = "Tags communs a toutes les ressources"
   type        = map(string)
   default = {
-    
+
   }
 }
 
