@@ -14,9 +14,7 @@ variable "tags" {
   description = "Tags communs a toutes les ressources"
   type        = map(string)
   default = {
-    project    = "quantapki"
-    managed_by = "terraform"
-    env        = "dev"
+    
   }
 }
 
@@ -28,4 +26,26 @@ variable "ssh_source_ip" {
 variable "ssh_public_key" {
   description = "Cle publique SSH de l'admin"
   type        = string
+}
+
+
+variable "environment" {
+  description = "dev, staging ou prod"
+  type        = string
+  validation {
+    condition     = contains(["dev", "staging", "prod"], var.environment)
+    error_message = "environment doit valoir dev, staging ou prod."
+  }
+}
+
+variable "address_space" {
+  type = list(string)
+}
+
+variable "subnet_prefix" {
+  type = string
+}
+
+variable "vm_size" {
+  type = string
 }
